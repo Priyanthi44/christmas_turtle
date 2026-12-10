@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Turtle</title>
+<meta name="claude:search" content="An interactive Python turtle activity for a KS3 computing lesson, organised by the PRIMM stages Predict, Run, Investigate, Modify and Make. Pupils predict what code draws, run real Python in the browser, answer self-checking questions and type their own Christmas card code, with pasting switched off. Festive pine-green and berry-red design with falling snow, a garland of progress baubles and presents earned for correct answers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&family=Source+Code+Pro:wght@500&display=swap">
+<style>
+/* VOICE: a cheerful elf workshop, clear and calm enough for Year 9 to work in.
+   IDEA: an Advent-style workbook: each PRIMM stage is a bauble on a garland that lights up.
+   PICTURE: a Christmas tree whose presents pile up as pupils answer correctly; a turtle in a Santa hat.
+   COLOUR and TYPE: pine green fields, snow-white panels, berry red accent, gold star; Mountains of Christmas titles, Nunito text, Source Code Pro code.
+   LAYOUT: snowy hero with tree and garland, then one full-width band per stage, each with code beside its drawing. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b241b);--alt:light-dark(#eef5f0,#10301f);--ink:light-dark(#14271e,#eaf3ec);--soft:light-dark(#4d6157,#a9c2b2);--pine:#0f4a32;--deep:#0a3324;--berry:#c8102e;--gold:#f4b400;--panel:light-dark(#ffffff,#163a29);--line:light-dark(#cfdcd3,#2c5240);--code:light-dark(#f3f6f4,#0d2a1d);--ok:light-dark(#0c7a43,#5fd39a);--bad:light-dark(#b00020,#ff8a8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Mountains of Christmas",cursive;line-height:1.05;margin:0;text-wrap:balance}
+h3{font-size:19px;margin:0 0 8px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+code,pre,textarea,.mono{font-family:"Source Code Pro",ui-monospace,monospace}
+pre,.scroll{overflow-x:auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;background:linear-gradient(180deg,var(--deep),var(--pine));color:#fff;overflow:hidden}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hgrid{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(48px,8vw,92px);color:#fff}
+.hero p{max-width:60ch;color:#dcefe3;margin:14px 0}
+.story{background:rgba(255,255,255,.1);border-radius:14px;padding:14px 18px;margin-top:16px}
+.story b{color:var(--gold)}
+.garland{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.bauble{text-decoration:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font:800 24px Nunito;color:#fff;background:#2f5e48;border:3px solid #6c9a83;position:relative;transition:.4s}
+.bauble::before{content:"";position:absolute;top:-10px;width:12px;height:9px;background:#c9a227;border-radius:3px}
+.bauble.on{background:radial-gradient(circle at 35% 30%,#ff6b6b,var(--berry) 60%,#7a0a1b);border-color:var(--gold);box-shadow:0 0 18px rgba(244,180,0,.7)}
+.bauble small{position:absolute;bottom:-22px;font:700 12px Nunito;color:#cfe5d8;white-space:nowrap}
+.treebox{position:relative;min-height:340px}.treebox svg{position:absolute;inset:0;width:100%;height:100%}
+.count{position:absolute;right:0;bottom:0;background:#fff;color:var(--pine);border-radius:999px;padding:6px 14px;font-weight:800}
+@media(max-width:700px){.hgrid{grid-template-columns:1fr}.treebox{min-height:260px}}
+</style>
+<header class="hero band">
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="wrap hgrid">
+    <div>
+      <h1>Christmas Turtle</h1>
+      <p>KS3 Computing · Year 9 · Python. Work through the five stages. Light up every bauble and fill the tree with presents.</p>
+      <div class="story"><b>Emergency at the card factory!</b> It is the last posting day and the card printer has broken. The only helper left is a turtle robot. It does exactly what it is told, even when the instructions are wrong. Your job: program the turtle to make the cards.</div>
+      <div class="garland" id="garland" aria-label="Your progress"></div>
+    </div>
+    <div class="treebox" role="img" aria-label="A Christmas tree with the presents you have earned">
+      <svg id="tree" viewBox="0 0 400 360"></svg>
+      <div class="count"><span id="pcount">0</span> presents</div>
+    </div>
+  </div>
+</header>
+
+<style>
+.stage:nth-of-type(even){background:var(--alt)}
+.shead{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.letter{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ff6b6b,var(--berry) 60%,#7a0a1b);color:#fff;font:800 30px Nunito}
+.shead h2{font-size:clamp(34px,5vw,48px);color:var(--ink)}
+.shead p{margin:2px 0 0;color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card+.card{margin-top:18px}
+pre.code{background:var(--code);border-radius:12px;padding:14px 16px;margin:0;font-size:15px;line-height:1.6}
+.kw{color:#d97700}.st{color:#0a8a4a}.fn{color:#7a3db8}.cm{color:var(--berry)}
+:root[data-theme=dark] .st{color:#6fe0a0}
+textarea{width:100%;min-height:260px;resize:vertical;background:var(--code);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.6;tab-size:4}
+.canvas{position:relative;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden;min-height:300px}
+.canvas canvas{max-width:100%;height:auto!important}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.btn{min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:var(--berry);color:#fff;font-weight:800}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.green{background:var(--pine)}
+.msg{min-height:24px;font-weight:700;margin:8px 0 0}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.err{background:light-dark(#fff0f2,#3a1820);border:2px solid var(--berry);border-radius:12px;padding:10px 14px;margin-top:10px;display:none}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:10px}
+.opt{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px;color:var(--ink);text-align:center;font-weight:700;min-height:44px}
+.opt svg{width:100%;height:110px;display:block;margin-bottom:6px;background:#fff;border-radius:8px}
+.opt.right{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 30%,transparent)}
+.opt.wrong{border-color:var(--bad);opacity:.7}
+.ticks{list-style:none;padding:0;margin:8px 0}
+.ticks li{padding:4px 0 4px 34px;position:relative}
+.ticks li::before{content:"";position:absolute;left:0;top:6px;width:22px;height:22px;border:2px solid var(--line);border-radius:6px}
+.ticks li.done::before{background:var(--ok);border-color:var(--ok)}
+.ticks li.done::after{content:"";position:absolute;left:7px;top:9px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+select,input[type=text],input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.q{margin:0 0 6px;font-weight:800}
+.hint{color:var(--soft);font-size:15px}
+</style>
+
+<section class="band stage" id="predict"><div class="wrap">
+  <div class="shead"><div class="letter">P</div><div><h2>Predict</h2><p>Read the code. Do not run it yet.</p></div></div>
+  <div class="two">
+    <div class="card">
+      <pre class="code" id="mysteryCode"></pre>
+      <p class="hint">The turtle starts in the middle, facing right.</p>
+    </div>
+    <div>
+      <div class="card"><p class="q">1. What will the turtle draw?</p><div class="opts" id="q1"></div><p class="msg" id="q1m"></p></div>
+      <div class="card"><p class="q">2. How many times does turtle.forward(100) appear?</p><div class="opts" id="q2"></div><p class="msg" id="q2m"></p></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="btns"><button class="btn" id="runMystery">Run it and check</button></div>
+    <div class="canvas" id="c1"></div>
+    <p class="msg" id="c1m"></p>
+  </div>
+</div></section>
+
+<section class="band stage" id="run"><div class="wrap">
+  <div class="shead"><div class="letter">R</div><div><h2>Run</h2><p>Run the loop version. Then change one number and run it again.</p></div></div>
+  <div class="two">
+    <div class="card">
+      <label class="q" for="runEd">Your code</label>
+      <textarea id="runEd" spellcheck="false"></textarea>
+      <div class="btns"><button class="btn" data-run="runEd" data-target="c2">Run</button><button class="btn ghost" data-reset="runEd">Start again</button></div>
+      <div class="err" id="c2e"></div>
+      <ul class="ticks"><li id="t-ran">It ran with no errors</li><li id="t-changed">I changed a number and ran it again</li></ul>
+    </div>
+    <div class="card"><div class="canvas" id="c2"></div><p class="hint">This loop draws the same square as the mystery code, in fewer lines.</p></div>
+  </div>
+</div></section>
+
+<style>
+pre.code.labelled{position:relative;font-size:clamp(16px,2.6vw,22px);line-height:1.9;padding-top:48px}
+.lab{position:relative}.lab::before,.tagD{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--berry);color:#fff;font:800 15px/1 Nunito,sans-serif}
+.lab::before{content:attr(data-l);position:absolute;left:50%;top:-38px;transform:translateX(-50%)}.lab::after{content:"";position:absolute;left:50%;top:-8px;width:2px;height:8px;background:var(--berry)}
+.tagD{vertical-align:middle}
+.match{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;margin-top:12px}
+.grid svg{width:100%;max-width:420px;display:block;margin:0 auto;background:#fff;border-radius:12px;cursor:crosshair;touch-action:manipulation}
+.ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:600px){.ab{grid-template-columns:1fr}}
+.ab .canvas{min-height:260px}
+.coordrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.coordrow input{width:90px}
+</style>
+<section class="band stage" id="investigate"><div class="wrap">
+  <div class="shead"><div class="letter">I</div><div><h2>Investigate</h2><p>Find out how each part of the loop works.</p></div></div>
+  <div class="two">
+    <div class="card">
+      <p class="q">3. Match each description to the letter it points to.</p>
+      <pre class="code labelled"><span class="lab" data-l="A"><span class="kw">for</span></span> <span class="lab" data-l="B">side</span> <span class="kw">in</span> <span class="lab" data-l="C"><span class="fn">range</span>(4)</span>:
+    turtle.forward(100)   <span class="tagD">D</span>
+    turtle.left(90)</pre>
+      <div class="match" id="match"></div>
+      <div class="btns"><button class="btn" id="checkMatch">Check</button></div>
+      <p class="msg" id="matchm"></p>
+    </div>
+    <div class="card"><p class="q">4. side counts 0, 1, 2, 3. What happens if you rename it counter?</p><div class="opts" id="q4"></div><p class="msg" id="q4m"></p></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <p class="q">5. What is different here? Both draw a square, then a snowball.</p>
+    <div class="ab">
+      <div><h3>Program A</h3><pre class="code" id="progA"></pre></div>
+      <div><h3>Program B</h3><pre class="code" id="progB"></pre></div>
+    </div>
+    <div class="opts" id="q5" style="margin-top:14px"></div><p class="msg" id="q5m"></p>
+    <div class="btns"><button class="btn" id="runAB">Run both</button></div>
+    <div class="ab"><div class="canvas" id="cA"></div><div class="canvas" id="cB"></div></div>
+    <p class="msg" id="abm"></p>
+  </div>
+  <div class="two" style="margin-top:18px">
+    <div class="card grid"><p class="q">6. Coordinates. Tap the grid where (-150, 100) is.</p><svg id="gridSvg" viewBox="0 0 440 440" aria-label="Coordinate grid from -200 to 200"></svg><p class="msg" id="g1m"></p></div>
+    <div class="card"><p class="q">7. Where is the gold star on the grid?</p>
+      <div class="coordrow">( <input type="number" id="sx" aria-label="x" step="50"> , <input type="number" id="sy" aria-label="y" step="50"> ) <button class="btn" id="checkStar">Check</button></div>
+      <p class="msg" id="g2m"></p>
+      <p class="q" style="margin-top:18px">To move without drawing a line:</p>
+      <pre class="code">turtle.<b>pen up</b>()   →  turtle.penup()
+turtle.goto(x, y)
+turtle.<b>pen down</b>() →  turtle.pendown()</pre>
+      <p class="hint">x is left and right, y is up and down. The middle is (0, 0).</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band stage" id="modify"><div class="wrap">
+  <div class="shead"><div class="letter">M</div><div><h2>Modify</h2><p>Change the present to draw something new. Each challenge ticks itself when your code runs.</p></div></div>
+  <div class="two">
+    <div class="card">
+      <textarea id="modEd" spellcheck="false"></textarea>
+      <div class="btns"><button class="btn" data-run="modEd" data-target="c3">Run</button><button class="btn ghost" data-reset="modEd">Start again</button><button class="btn ghost" id="hintBtn">Hint</button></div>
+      <p class="hint" id="hintTxt" hidden>The turtle turns 360° in total, so turn = 360 ÷ number of sides.</p>
+      <div class="err" id="c3e"></div>
+      <ul class="ticks"><li id="m-tri">Draw a triangle</li><li id="m-hex">Draw a hexagon</li><li id="m-col">Use your own colour</li><li id="m-msg">Write a message with turtle.write("Merry Christmas!", font=("Arial", 20))</li></ul>
+    </div>
+    <div class="card"><div class="canvas" id="c3"></div>
+      <p class="q" style="margin-top:14px">8. Why does a triangle need left(120) and not left(60)?</p><div class="opts" id="q8"></div><p class="msg" id="q8m"></p></div>
+  </div>
+</div></section>
+
+<style>
+.make .canvas{background:#bfe3f0;min-height:440px}
+.designs{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid;background:var(--panel);color:var(--ink);font-weight:700}
+.chip.g{border-color:#1a9b55}.chip.a{border-color:#e6a800}.chip.r{border-color:var(--berry)}
+.show{display:none;margin-top:12px}
+#showCode{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+</style>
+<section class="band stage make" id="make"><div class="wrap">
+  <div class="shead"><div class="letter">M</div><div><h2>Make</h2><p>Design your own card. Green first, then amber, then red.</p></div></div>
+  <div class="card">
+    <p class="q">Pick a design to see its code. Type it in yourself: copying carefully is part of the job. Copy and paste is switched off here.</p>
+    <div class="designs" id="designs"></div>
+    <div class="show" id="show"><pre class="code" id="showCode"></pre><p class="hint" id="showTip"></p></div>
+  </div>
+  <div class="two" style="margin-top:18px">
+    <div class="card">
+      <label class="q" for="makeEd">Your card</label>
+      <textarea id="makeEd" spellcheck="false" style="min-height:380px"></textarea>
+      <div class="btns"><button class="btn" data-run="makeEd" data-target="c4">Run my card</button><button class="btn ghost" data-reset="makeEd">Start again</button></div>
+      <div class="err" id="c4e"></div>
+      <p class="hint">Algorithm: draw a design, move the turtle (pen up, go, pen down), draw a design.</p>
+    </div>
+    <div class="card"><div class="canvas" id="c4"></div><p class="msg" id="c4m"></p></div>
+  </div>
+</div></section>
+
+<style>
+.gap{width:7.5ch;font-family:"Source Code Pro",monospace;font-size:16px;text-align:center;min-height:38px;padding:2px 4px}
+.gap.right{border-color:var(--ok)}.gap.wrong{border-color:var(--bad)}
+.finale{background:linear-gradient(180deg,var(--pine),var(--deep));color:#fff;text-align:center}
+.finale h2{font-size:clamp(40px,6vw,64px);color:var(--gold)}
+.conf{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<section class="band stage" id="review"><div class="wrap">
+  <div class="shead"><div class="letter" style="background:radial-gradient(circle at 35% 30%,#ffe27a,var(--gold) 60%,#a37500)">★</div><div><h2>Review</h2><p>Fill the six gaps so the program draws a triangle.</p></div></div>
+  <div class="two">
+    <div class="card">
+      <pre class="code" style="font-size:16px;line-height:2.4"><input class="gap" id="g1" aria-label="gap 1"> side <input class="gap" id="g2" aria-label="gap 2"> <input class="gap" id="g3" aria-label="gap 3">(3)<input class="gap" id="g4" aria-label="gap 4" style="width:4ch">
+    turtle.<input class="gap" id="g5" aria-label="gap 5">(100)
+    turtle.left(<input class="gap" id="g6" aria-label="gap 6">)</pre>
+      <div class="btns"><button class="btn" id="checkGaps">Check</button></div>
+      <p class="msg" id="gapm"></p>
+    </div>
+    <div class="card"><p class="q">How confident are you with for loops now?</p>
+      <div class="conf" id="conf"></div><p class="msg" id="confm"></p>
+      <p class="hint">Tell your teacher on your exit ticket too.</p></div>
+  </div>
+</div></section>
+<footer class="band finale"><div class="wrap"><h2 id="finTitle">Merry Christmas, coder!</h2><p id="finTxt">Light every bauble to put the star on the tree.</p></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hl=src=>src.split('\n').map(l=>{
+  if(l.trim().startsWith('#'))return `<span class="cm">${esc(l)}</span>`;
+  return esc(l).replace(/(&quot;[^&]*?&quot;)|\b(for|in|import)\b|\b(range)\b/g,(m,s,k,f)=>s?`<span class="st">${s}</span>`:k?`<span class="kw">${k}</span>`:`<span class="fn">${f}</span>`);
+}).join('\n');
+
+/* ---------- code ---------- */
+const MYSTERY=`import turtle
+
+turtle.fillcolor("green")
+turtle.begin_fill()
+turtle.pencolor("red")
+turtle.forward(100)
+turtle.right(90)
+turtle.forward(100)
+turtle.right(90)
+turtle.forward(100)
+turtle.right(90)
+turtle.forward(100)
+turtle.end_fill()`;
+const PRESENT=`import turtle
+
+turtle.pencolor("green")
+turtle.fillcolor("green")
+turtle.begin_fill()
+
+for side in range(4):
+    turtle.forward(100)
+    turtle.left(90)
+
+turtle.end_fill()`;
+const SQ=`import turtle
+
+for side in range(4):
+    turtle.forward(100)
+    turtle.left(90)
+`;
+const A=`# square code above
+turtle.goto(-150, 100)
+turtle.circle(40)`, B=`# square code above
+turtle.penup()
+turtle.goto(-150, 100)
+turtle.pendown()
+turtle.circle(40)`;
+const MAKE0=`import turtle
+
+turtle.speed(0)
+
+# Present
+turtle.pencolor("green")
+turtle.fillcolor("green")
+turtle.begin_fill()
+for side in range(4):
+    turtle.forward(60)
+    turtle.left(90)
+turtle.end_fill()
+
+# Move the turtle
+turtle.penup()
+turtle.goto(-120, 120)
+turtle.pendown()
+
+# Add your next design here
+`;
+$('mysteryCode').innerHTML=hl(MYSTERY);$('progA').innerHTML=hl(A);$('progB').innerHTML=hl(B);
+
+/* ---------- progress ---------- */
+const STAGES=[['P','Predict'],['R','Run'],['I','Investigate'],['M','Modify'],['M','Make']];
+const done=new Set();let presents=0;const firstTry=new Set();
+$('garland').innerHTML=STAGES.map(([l,n],i)=>`<a href="#${['predict','run','investigate','modify','make'][i]}" class="bauble" id="b${i}" aria-label="${n}">${l}<small>${n}</small></a>`).join('');
+const COLS=['#c8102e','#f4b400','#2a7de1','#8e44ad','#e67e22','#16a085'];
+function drawTree(){
+  const star=['predict','run','investigate','modify','make','review'].every(k=>done.has(k));
+  let p='';for(let i=0;i<Math.min(presents,18);i++){const col=i%6,row=Math.floor(i/6);const x=60+col*48+(row%2)*20,y=322-row*30,c=COLS[i%6];
+    p+=`<g><rect x="${x}" y="${y}" width="38" height="30" rx="3" fill="${c}"/><rect x="${x+16}" y="${y}" width="6" height="30" fill="#fff" opacity=".85"/><rect x="${x}" y="${y+12}" width="38" height="6" fill="#fff" opacity=".85"/></g>`}
+  $('tree').innerHTML=`
+  <ellipse cx="200" cy="352" rx="180" ry="8" fill="#000" opacity=".2"/>
+  <rect x="186" y="290" width="28" height="40" fill="#6b3e1f"/>
+  <polygon points="200,40 290,170 110,170" fill="#1f7a4c"/><polygon points="200,90 320,240 80,240" fill="#17663f"/><polygon points="200,150 345,300 55,300" fill="#11522f"/>
+  <polygon points="200,40 240,98 160,98" fill="#2a9560" opacity=".6"/>
+  ${[[150,150],[250,160],[130,225],[270,215],[200,200],[110,285],[290,280],[200,265]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="9" fill="${COLS[i%6]}" opacity="${i<presents?1:.35}"/>`).join('')}
+  <polygon points="200,8 209,30 233,30 214,44 221,67 200,53 179,67 186,44 167,30 191,30" fill="${star?'#f4b400':'#6c8a7a'}" ${star?'filter="drop-shadow(0 0 8px #f4b400)"':''}/>
+  ${turtleSVG(312,250,1)}${p}`;
+  $('pcount').textContent=presents;
+}
+function turtleSVG(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="30" rx="34" ry="6" fill="#000" opacity=".2"/>
+  <ellipse cx="-22" cy="24" rx="7" ry="5" fill="#5fae6e"/><ellipse cx="22" cy="24" rx="7" ry="5" fill="#5fae6e"/>
+  <ellipse cx="0" cy="12" rx="30" ry="20" fill="#2e7d4a"/><path d="M-22 10 Q0 -14 22 10" fill="none" stroke="#7cc58a" stroke-width="3"/><path d="M-12 18 L0 2 L12 18" fill="none" stroke="#7cc58a" stroke-width="3"/>
+  <circle cx="36" cy="4" r="11" fill="#5fae6e"/><circle cx="40" cy="1" r="2.2" fill="#14271e"/>
+  <path d="M27 -4 Q34 -26 52 -20 L44 -6 Z" fill="#c8102e"/><rect x="25" y="-8" width="24" height="6" rx="3" fill="#fff"/><circle cx="53" cy="-20" r="4" fill="#fff"/></g>`}
+function award(key){if(firstTry.has(key))return;firstTry.add(key);presents++;drawTree()}
+function stageDone(key,i){if(done.has(key))return;done.add(key);if(i!==undefined)$('b'+i).classList.add('on');drawTree();finale()}
+function finale(){if(['predict','run','investigate','modify','make','review'].every(k=>done.has(k))){$('finTitle').textContent='Card factory saved!';$('finTxt').textContent=`Every bauble is lit and the star is on the tree. You earned ${presents} presents. Merry Christmas!`}}
+drawTree();
+
+/* ---------- multiple choice ---------- */
+const sq=(x,y,s,fill,stroke)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`;
+const start=`<circle cx="45" cy="45" r="4" fill="#14271e"/>`;
+const svgw=b=>`<svg viewBox="0 0 120 120" aria-hidden="true">${b}${start}</svg>`;
+const QS={
+ q1:{ans:0,opts:[svgw(sq(45,45,50,'#1a9b55','#c8102e'))+'Square going down',svgw(sq(45,45,50,'#c8102e','#1a9b55'))+'Red square, green edge',svgw(sq(45,-5+0,50,'#1a9b55','#c8102e').replace('y="-5"','y="-5"'))+'Square going up',svgw(`<polygon points="45,45 95,45 70,90" fill="#1a9b55" stroke="#c8102e" stroke-width="3"/>`)+'Triangle'],
+   why:['Yes! fillcolor is green and pencolor is red. right(90) turns clockwise, so the square goes down.','Check which colour is the fill and which is the pen.','right(90) turns clockwise, so after going right the turtle heads down.','There are four forward moves and right angles, so it is not a triangle.']},
+ q2:{ans:1,opts:['3','4','5'],why:['Count again: look at every forward line.','Yes, four times, but right(90) only three times. The last turn is not needed.','Count again: look at every forward line.']},
+ q4:{ans:1,opts:['An error','Nothing changes','It draws four squares'],why:['It is only a name, so Python is happy.','Yes! side is just a name for the stepper variable. This loop never uses it.','The loop still runs four times and draws one square.']},
+ q5:{ans:0,opts:['A draws a line to the snowball','B draws a line to the snowball','They look the same'],why:['Yes! Without penup the pen is still down while the turtle moves.','B lifts the pen with penup() before goto.','Look for penup() and pendown().']},
+ q8:{ans:2,opts:['60 is too small to see','Triangles have 120° corners','The turtle turns the outside angle: 360 ÷ 3 = 120'],why:['Size is set by forward, not by the turn.','The inside corners of this triangle are 60°.','Yes! Three turns must add up to 360°.']},
+};
+// fix option 3 of q1: square above the start
+QS.q1.opts[2]=svgw(sq(45,0,45,'#1a9b55','#c8102e'))+'Square going up';
+Object.entries(QS).forEach(([id,q])=>{
+  $(id).innerHTML=q.opts.map((o,i)=>`<button class="opt" data-q="${id}" data-i="${i}">${o}</button>`).join('');
+});
+const wrongOnce=new Set();
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.opt');if(!b)return;const id=b.dataset.q,i=+b.dataset.i,q=QS[id];
+  const ok=i===q.ans;b.classList.add(ok?'right':'wrong');
+  const m=$(id+'m');m.textContent=q.why[i];m.className='msg '+(ok?'ok':'bad');
+  if(ok){if(!wrongOnce.has(id))award(id);check()}else wrongOnce.add(id);
+});
+
+/* ---------- Python runner (Skulpt) ---------- */
+const HINTS=[[/colour/,'Python spells it color, not colour.'],[/IndentationError|expected an indented block/i,'Indent the lines under for with four spaces.'],[/bad input|invalid syntax|SyntaxError/i,'Check your quotes, brackets and the colon at the end of the for line.'],[/NameError/,'Check the spelling. Did you type import turtle at the top?'],[/AttributeError/,'Check the spelling of the turtle command.']];
+let busy=false,lastT=null;
+function snap(id){const box=$(id);if(!box)return null;const cs=[...box.querySelectorAll('canvas')];if(!cs.length)return null;
+  const c=document.createElement('canvas');c.width=cs[0].width;c.height=cs[0].height;const x=c.getContext('2d');cs.forEach(k=>{try{x.drawImage(k,0,0)}catch(e){}});return c.toDataURL()}
+function putImg(id,url){const box=$(id);const im=new Image();im.src=url;im.alt='Turtle drawing';im.style.cssText='display:block;max-width:100%;margin:0 auto';box.innerHTML='';box.appendChild(im)}
+async function runPy(code,target,size){
+  const prev=lastT&&lastT!==target?[lastT,snap(lastT)]:null;lastT=target;
+  if(!window.Sk)throw new Error('Python is still loading. Try again in a moment.');
+  code=code.replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/^\s*turtle\.(done|mainloop|exitonclick)\(\)\s*$/gm,'');
+  const box=$(target);box.innerHTML='';
+  const w=Math.min(box.clientWidth||500,640);
+  Sk.configure({output:()=>{},read:x=>{if(Sk.builtinFiles===undefined||Sk.builtinFiles.files[x]===undefined)throw "File not found: '"+x+"'";return Sk.builtinFiles.files[x]},__future__:Sk.python3});
+  (Sk.TurtleGraphics||(Sk.TurtleGraphics={})).target=target;Sk.TurtleGraphics.width=w;Sk.TurtleGraphics.height=size||Math.round(w*.75);
+  if(Sk.TurtleGraphics.reset)Sk.TurtleGraphics.reset();
+  if(prev&&prev[1])putImg(prev[0],prev[1]);box.innerHTML='';
+  await Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,code,true));
+}
+function friendly(err){const s=err.toString();const h=HINTS.find(([r])=>r.test(s));return `<b>${esc(s)}</b>${h?'<br>Tip: '+esc(h[1]):''}`}
+const STORE='xmas-turtle-v1';let saved={};try{saved=JSON.parse(localStorage.getItem(STORE)||'{}')}catch(e){}
+const START={runEd:PRESENT,modEd:PRESENT,makeEd:MAKE0};
+for(const id in START){$(id).value=saved[id]||START[id];$(id).addEventListener('input',()=>{saved[id]=$(id).value;try{localStorage.setItem(STORE,JSON.stringify(saved))}catch(e){}})}
+document.querySelectorAll('textarea').forEach(t=>t.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const s=t.selectionStart;t.setRangeText('    ',s,t.selectionEnd,'end')}}));
+document.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.reset;$(id).value=START[id];saved[id]=START[id];try{localStorage.setItem(STORE,JSON.stringify(saved))}catch(e){}}));
+document.querySelectorAll('[data-run]').forEach(b=>b.addEventListener('click',async()=>{
+  if(busy)return;busy=true;const id=b.dataset.run,t=b.dataset.target,e=$(t+'e');e.style.display='none';
+  const code=$(id).value;
+  try{await runPy(code,t,id==='makeEd'?440:null);afterRun(id,code)}catch(err){e.innerHTML=friendly(err);e.style.display='block'}
+  busy=false;
+}));
+const tick=id=>$(id).classList.add('done');
+const norm=c=>c.replace(/\s+/g,'');
+function afterRun(id,code){
+  if(id==='runEd'){tick('t-ran');if(norm(code)!==norm(PRESENT))tick('t-changed');
+    if($('t-changed').classList.contains('done')){award('run');stageDone('run',1)}}
+  if(id==='modEd'){
+    if(/range\(\s*3\s*\)/.test(code)&&/(left|right)\(\s*120\s*\)/.test(code)){if(!$('m-tri').classList.contains('done')){tick('m-tri');award('tri')}}
+    if(/range\(\s*6\s*\)/.test(code)&&/(left|right)\(\s*60\s*\)/.test(code)){if(!$('m-hex').classList.contains('done')){tick('m-hex');award('hex')}}
+    const cols=[...code.matchAll(/(?:pen|fill)?color\(\s*["']([^"']+)["']/g)].map(m=>m[1].toLowerCase());
+    if(cols.some(c=>c!=='green')){tick('m-col');award('col')}
+    if(/turtle\.write\(/.test(code)){tick('m-msg');award('msg')}
+    if(['m-tri','m-hex'].every(i=>$(i).classList.contains('done')))stageDone('modify',3);
+  }
+  if(id==='makeEd'){const n=(code.match(/^#\s*\S/gm)||[]).length;const moved=(code.match(/goto\(/g)||[]).length;
+    $('c4m').textContent=moved>=2?'Lovely card! The factory is back in business.':'Nice start. Move the turtle and add another design.';$('c4m').className='msg ok';
+    if(moved>=2&&norm(code)!==norm(MAKE0)){award('make');stageDone('make',4)}}
+}
+
+$('runMystery').addEventListener('click',async()=>{if(busy)return;busy=true;try{await runPy(MYSTERY,'c1');$('c1m').textContent='Was your prediction right? Notice how forward and right repeat.';$('c1m').className='msg ok';check()}catch(err){$('c1m').innerHTML=friendly(err);$('c1m').className='msg bad'}busy=false});
+$('runAB').addEventListener('click',async()=>{if(busy)return;busy=true;try{await runPy(SQ+A.split('\n').slice(1).join('\n'),'cA',400);await runPy(SQ+B.split('\n').slice(1).join('\n'),'cB',400);$('abm').textContent='Pen up, go, pen down!';$('abm').className='msg ok'}catch(err){$('abm').innerHTML=friendly(err)}busy=false});
+
+/* ---------- matching ---------- */
+const DESC=[['These two lines will repeat four times','D'],['A stepper variable that goes up by one each time the code repeats','B'],['Tells us the code inside the loop will repeat four times','C'],['A Python keyword used for loops (iteration)','A']];
+$('match').innerHTML=DESC.map(([d],i)=>`<label for="m${i}">${i+1}. ${d}</label><select id="m${i}"><option value="">?</option>${'ABCD'.split('').map(l=>`<option>${l}</option>`).join('')}</select>`).join('');
+let matchWrong=false;
+$('checkMatch').addEventListener('click',()=>{const right=DESC.filter(([,a],i)=>$('m'+i).value===a).length;const m=$('matchm');
+  if(right===4){m.textContent='All four right! The indented lines are the ones that repeat.';m.className='msg ok';if(!matchWrong)award('match');done.add('match');check()}
+  else{matchWrong=true;m.textContent=`${right} of 4 right. Look again at where each letter points.`;m.className='msg bad'}});
+
+/* ---------- coordinate grid ---------- */
+const G=$('gridSvg'),px=v=>220+v,py=v=>220-v;
+let g='';for(let v=-200;v<=200;v+=50){g+=`<line x1="${px(v)}" y1="20" x2="${px(v)}" y2="420" stroke="#d9e3dc"/><line x1="20" y1="${py(v)}" x2="420" y2="${py(v)}" stroke="#d9e3dc"/>`}
+g+=`<line x1="20" y1="220" x2="420" y2="220" stroke="#c8102e" stroke-width="3"/><line x1="220" y1="20" x2="220" y2="420" stroke="#c8102e" stroke-width="3"/>`;
+for(const v of[-200,-100,100,200]){g+=`<text x="${px(v)}" y="238" font-size="12" text-anchor="middle" fill="#14271e">${v}</text><text x="228" y="${py(v)+4}" font-size="12" fill="#14271e">${v}</text>`}
+g+=`<text x="428" y="224" font-size="16" font-weight="700" fill="#14271e">x</text><text x="214" y="14" font-size="16" font-weight="700" fill="#14271e">y</text>`;
+g+=`<polygon points="${px(100)},${py(-150)-12} ${px(100)+4},${py(-150)-3} ${px(100)+12},${py(-150)-3} ${px(100)+6},${py(-150)+3} ${px(100)+8},${py(-150)+12} ${px(100)},${py(-150)+6} ${px(100)-8},${py(-150)+12} ${px(100)-6},${py(-150)+3} ${px(100)-12},${py(-150)-3} ${px(100)-4},${py(-150)-3}" fill="#f4b400" stroke="#a37500"/><g id="mark"></g>`;
+G.innerHTML=g;let gridWrong=false,gDone=false,sDone=false;
+G.addEventListener('click',e=>{const r=G.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*440-220,y=220-(e.clientY-r.top)/r.height*440;
+  $('mark').innerHTML=`<circle cx="${x+220}" cy="${220-y}" r="9" fill="#1a9b55" stroke="#fff" stroke-width="2"/>`;
+  const ok=Math.hypot(x+150,y-100)<=25,m=$('g1m');
+  m.textContent=ok?'Yes! 150 to the left and 100 up.':`That is about (${Math.round(x/10)*10}, ${Math.round(y/10)*10}). x first: go left 150, then up 100.`;m.className='msg '+(ok?'ok':'bad');
+  if(ok){if(!gridWrong)award('grid');gDone=true;check()}else gridWrong=true});
+let starWrong=false;
+$('checkStar').addEventListener('click',()=>{const ok=+$('sx').value===100&&+$('sy').value===-150&&$('sx').value!=='';const m=$('g2m');
+  m.textContent=ok?'Correct: (100, -150).':'Not quite. Read x along the bottom first, then y up or down.';m.className='msg '+(ok?'ok':'bad');
+  if(ok){if(!starWrong)award('star');sDone=true;check()}else starWrong=true});
+
+function check(){
+  if(firstTry.has('q1')||$('q1').querySelector('.right'))if($('q2').querySelector('.right')&&$('c1').innerHTML)stageDone('predict',0);
+  if(done.has('match')&&$('q4').querySelector('.right')&&$('q5').querySelector('.right')&&gDone&&sDone)stageDone('investigate',2);
+}
+
+/* ---------- hint, designs, review ---------- */
+$('hintBtn').addEventListener('click',()=>{$('hintTxt').hidden=!$('hintTxt').hidden});
+const D=[
+ ['g','Snowball',`# Snowball\nturtle.circle(50)`,'Change 50 to change the size.'],
+ ['g','Present',`# Present\nturtle.pencolor("green")\nturtle.fillcolor("green")\nturtle.begin_fill()\nfor side in range(4):\n    turtle.forward(50)\n    turtle.left(90)\nturtle.end_fill()`,'You already know this one.'],
+ ['g','Message',`# Message\nturtle.write("Merry Christmas!", font=("Arial", 24))`,'Move the turtle to an empty space first.'],
+ ['a','Star',`# Star\nturtle.pencolor("gold")\nturtle.fillcolor("yellow")\nturtle.begin_fill()\nfor side in range(5):\n    turtle.forward(150)\n    turtle.right(144)\nturtle.end_fill()`,'Why 144? Five turns of 144° go round twice.'],
+ ['a','Snowflake',`# Snowflake\nturtle.pensize(5)\nturtle.color("blue")\nfor side in range(6):\n    turtle.forward(100)\n    turtle.forward(-30)\n    turtle.left(60)\n    turtle.forward(30)\n    turtle.forward(-30)\n    turtle.right(120)\n    turtle.forward(30)\n    turtle.forward(-30)\n    turtle.left(60)\n    turtle.forward(-70)\n    turtle.left(60)`,'Every line under for is indented: it is all one loop.'],
+ ['r','Christmas tree',`# Christmas tree: top\nturtle.pencolor("dark green")\nturtle.fillcolor("dark green")\nturtle.begin_fill()\nfor side in range(3):\n    turtle.forward(50)\n    turtle.left(120)\n\n# Middle\nturtle.penup()\nturtle.goto(-25, -75)\nturtle.pendown()\nfor side in range(3):\n    turtle.forward(100)\n    turtle.left(120)\nturtle.end_fill()\n\n# Base\nturtle.pencolor("brown")\nturtle.fillcolor("brown")\nturtle.begin_fill()\nturtle.penup()\nturtle.goto(10, -75)\nturtle.pendown()\nfor side in range(4):\n    turtle.forward(25)\n    turtle.right(90)\nturtle.end_fill()`,'The goto numbers assume the tree starts at (0, 0). Start somewhere else? Add the same amount to every x and y.'],
+ ['r','Snowman',`# Snowman: top\nturtle.circle(50)\n\n# Bottom\nturtle.penup()\nturtle.goto(0, -200)\nturtle.pendown()\nturtle.circle(100)\n\n# Eyes\nturtle.penup()\nturtle.goto(-20, 60)\nturtle.pendown()\nturtle.fillcolor("black")\nturtle.begin_fill()\nturtle.circle(5)\nturtle.penup()\nturtle.goto(20, 60)\nturtle.pendown()\nturtle.circle(5)\nturtle.end_fill()\n\n# Nose\nturtle.penup()\nturtle.goto(-10, 30)\nturtle.pendown()\nturtle.pencolor("orange")\nturtle.fillcolor("orange")\nturtle.begin_fill()\nfor side in range(3):\n    turtle.forward(20)\n    turtle.right(120)\nturtle.end_fill()`,'The goto numbers assume the snowman starts at (0, 0).'],
+ ['r','Stretch: row of presents',`# Row of presents\nfor present in range(3):\n    turtle.begin_fill()\n    for side in range(4):\n        turtle.forward(50)\n        turtle.left(90)\n    turtle.end_fill()\n    turtle.penup()\n    turtle.forward(70)\n    turtle.pendown()`,'A loop inside a loop. Predict: how many presents? Why 70?'],
+];
+$('designs').innerHTML=D.map(([l,n],i)=>`<button class="chip ${l}" data-d="${i}">${n}</button>`).join('');
+$('designs').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const[,n,c,t]=D[+b.dataset.d];$('showCode').innerHTML=hl(c);$('showTip').textContent=t;$('show').style.display='block'});
+['copy','cut','dragstart','contextmenu'].forEach(ev=>$('showCode').addEventListener(ev,e=>e.preventDefault()));
+$('makeEd').addEventListener('paste',e=>{e.preventDefault();$('c4m').textContent='No pasting: the turtle robot only reads code you type yourself.';$('c4m').className='msg bad'});
+$('makeEd').addEventListener('drop',e=>e.preventDefault());
+const GAPS=['for','in','range',':','forward','120'];let gapWrong=false;
+$('checkGaps').addEventListener('click',()=>{let right=0;GAPS.forEach((a,i)=>{const el=$('g'+(i+1)),ok=el.value.trim()===a;el.classList.toggle('right',ok);el.classList.toggle('wrong',!ok);if(ok)right++});
+  const m=$('gapm');if(right===6){m.textContent='All six right! for side in range(3): draws a triangle.';m.className='msg ok';if(!gapWrong)award('gaps');stageDone('review')}
+  else{gapWrong=true;m.textContent=`${right} of 6 right. Red boxes need another look. Did you remember the colon?`;m.className='msg bad'}});
+$('conf').innerHTML=['Not yet','Nearly','Got it'].map(t=>`<button class="btn ghost" data-c="${t}">${t}</button>`).join('');
+$('conf').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;$('conf').querySelectorAll('button').forEach(x=>x.classList.toggle('green',x===b));$('conf').querySelectorAll('button').forEach(x=>x.classList.toggle('ghost',x!==b));
+  $('confm').textContent=b.dataset.c==='Got it'?'Brilliant. Try the stretch task in Make.':b.dataset.c==='Nearly'?'Good. Look back at the Investigate stage.':'That is fine. Ask your teacher to go over loops with you.';$('confm').className='msg ok'});
+
+/* ---------- snow ---------- */
+const cv=$('snow'),cx=cv.getContext('2d');let flakes=[];
+function size(){cv.width=cv.clientWidth;cv.height=cv.clientHeight;flakes=Array.from({length:Math.round(cv.width/12)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*2.5,s:.3+Math.random()*.9}))}
+const snowRO=new ResizeObserver(size);snowRO.observe(cv);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fall(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='rgba(255,255,255,.8)';for(const f of flakes){cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill();if(!still){f.y+=f.s;f.x+=Math.sin(f.y/30)*.3;if(f.y>cv.height){f.y=-4;f.x=Math.random()*cv.width}}}if(!still)requestAnimationFrame(fall)}
+size();fall();
+}
+</script>
+</body>
+</html>
