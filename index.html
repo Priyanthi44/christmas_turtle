@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Christmas Turtle</title>
-<meta name="claude:search" content="An interactive Python turtle activity for a KS3 computing lesson, organised by the PRIMM stages Predict, Run, Investigate, Modify and Make. Pupils predict what code draws, run real Python in the browser, answer self-checking questions and type their own Christmas card code, with pasting switched off. Festive pine-green and berry-red design with falling snow, a garland of progress baubles and presents earned for correct answers.">
+<meta name="claude:search" content="An interactive Python turtle activity for a KS3 computing lesson, organised by the PRIMM stages Predict, Run, Investigate, Modify and Make. Pupils predict what code draws, run real Python in the browser, answer self-checking questions and type their own Christmas card code, with pasting switched off. A floating bar of baubles shows each pupil's progress at a glance. Festive pine-green and berry-red design with falling snow, a garland of progress baubles and presents earned for correct answers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&family=Source+Code+Pro:wght@500&display=swap">
 <style>
@@ -61,6 +61,20 @@ button{font:inherit;cursor:pointer}
     </div>
   </div>
 </header>
+<style>
+.dock{position:fixed;left:50%;bottom:12px;transform:translate(-50%,140%);z-index:50;display:flex;align-items:center;gap:8px;background:var(--deep);color:#fff;border:2px solid var(--gold);border-radius:999px;padding:8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:transform .35s;max-width:calc(100vw - 16px)}
+.dock.up{transform:translate(-50%,0)}
+.dock a{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 18px Nunito,sans-serif;color:#fff;text-decoration:none;background:#2f5e48;border:2px solid #6c9a83}
+.dock a.on{background:radial-gradient(circle at 35% 30%,#ff6b6b,var(--berry) 60%,#7a0a1b);border-color:var(--gold)}
+.dock .dstar{width:34px;height:34px;flex:none}
+.dock .dp{font-weight:800;white-space:nowrap;padding-left:6px;border-left:1px solid rgba(255,255,255,.3)}
+@media(max-width:420px){.dock a{width:34px;height:34px;font-size:15px}.dock{gap:5px;padding:6px 10px}}
+</style>
+<nav class="dock" id="dock" aria-label="Progress">
+  <a href="#predict" id="d0" aria-label="Predict">P</a><a href="#run" id="d1" aria-label="Run">R</a><a href="#investigate" id="d2" aria-label="Investigate">I</a><a href="#modify" id="d3" aria-label="Modify">M</a><a href="#make" id="d4" aria-label="Make">M</a>
+  <svg class="dstar" viewBox="0 0 40 40" aria-label="Review star"><polygon id="dstarP" points="20,2 25,15 39,15 28,24 32,38 20,30 8,38 12,24 1,15 15,15" fill="#6c8a7a"/></svg>
+  <span class="dp"><span id="dcount">0</span> presents</span>
+</nav>
 
 <style>
 .stage:nth-of-type(even){background:var(--alt)}
@@ -339,7 +353,7 @@ function drawTree(){
   ${[[150,150],[250,160],[130,225],[270,215],[200,200],[110,285],[290,280],[200,265]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="9" fill="${COLS[i%6]}" opacity="${i<presents?1:.35}"/>`).join('')}
   <polygon points="200,8 209,30 233,30 214,44 221,67 200,53 179,67 186,44 167,30 191,30" fill="${star?'#f4b400':'#6c8a7a'}" ${star?'filter="drop-shadow(0 0 8px #f4b400)"':''}/>
   ${turtleSVG(312,250,1)}${p}`;
-  $('pcount').textContent=presents;
+  $('pcount').textContent=presents;$('dcount').textContent=presents;$('dstarP').setAttribute('fill',star?'#f4b400':'#6c8a7a');
 }
 function turtleSVG(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="30" rx="34" ry="6" fill="#000" opacity=".2"/>
   <ellipse cx="-22" cy="24" rx="7" ry="5" fill="#5fae6e"/><ellipse cx="22" cy="24" rx="7" ry="5" fill="#5fae6e"/>
@@ -347,7 +361,8 @@ function turtleSVG(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})
   <circle cx="36" cy="4" r="11" fill="#5fae6e"/><circle cx="40" cy="1" r="2.2" fill="#14271e"/>
   <path d="M27 -4 Q34 -26 52 -20 L44 -6 Z" fill="#c8102e"/><rect x="25" y="-8" width="24" height="6" rx="3" fill="#fff"/><circle cx="53" cy="-20" r="4" fill="#fff"/></g>`}
 function award(key){if(firstTry.has(key))return;firstTry.add(key);presents++;drawTree()}
-function stageDone(key,i){if(done.has(key))return;done.add(key);if(i!==undefined)$('b'+i).classList.add('on');drawTree();finale()}
+function stageDone(key,i){if(done.has(key))return;done.add(key);if(i!==undefined){$('b'+i).classList.add('on');$('d'+i).classList.add('on')}drawTree();finale()}
+const dockIO=new IntersectionObserver(es=>{for(const e of es)$('dock').classList.toggle('up',!e.isIntersecting)});dockIO.observe($('garland'));
 function finale(){if(['predict','run','investigate','modify','make','review'].every(k=>done.has(k))){$('finTitle').textContent='Card factory saved!';$('finTxt').textContent=`Every bauble is lit and the star is on the tree. You earned ${presents} presents. Merry Christmas!`}}
 drawTree();
 
